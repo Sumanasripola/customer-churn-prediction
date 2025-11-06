@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Netflix Churn Prediction</title>
+    <style>
+        /* --- Page & Background Setup --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #141414; /* Netflix Dark Background */
+            color: #fff;
+            margin: 0;
+            padding: 40px 20px;
+        }
+
+        .background-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* A background image related to entertainment */
+            background: url('https://images.pexels.com/photos/7991579/pexels-photo-7991579.jpeg?auto=compress&cs=tinysrgb&w=1260&h=750&dpr=2') no-repeat center center/cover;
+            z-index: -2;
+        }
+
+        .background-overlay::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Dark overlay to make text readable */
+            background-color: rgba(0, 0, 0, 0.85); 
+            z-index: -1;
+        }
+
+        /* --- Content & Load Animation --- */
+        .container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            max-width: 600px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 1;
+            /* Page load animation */
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* --- Logo & Header --- */
+        .netflix-logo {
+            /* This is styling the <img> tag */
+            height: 90px; /* You can adjust this height */
+            width: auto;  /* Width will scale automatically */
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            color: #fff;
+            font-size: 2.2rem;
+            font-weight: 700;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        /* --- Form Styling --- */
+        #churn-form {
+            background-color: rgba(0, 0, 0, 0.75); /* Netflix-style form background */
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            padding: 40px;
+            width: 100%;
+            box-sizing: border-box; /* Ensures padding doesn't break width */
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #aaa; /* Lighter gray for labels */
+            font-size: 14px;
+        }
+
+        input, select {
+            padding: 14px;
+            border: 1px solid #555;
+            background-color: #333; /* Dark inputs */
+            color: #fff; /* White text */
+            border-radius: 4px;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+
+        /* Input focus animation */
+        input:focus, select:focus {
+            outline: none;
+            border-color: #E50914; /* Red border on focus */
+            box-shadow: 0 0 8px rgba(229, 9, 20, 0.5);
+        }
+
+        /* --- Button & Animation --- */
+        button {
+            background-color: #E50914; /* Netflix Red */
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            font-size: 18px;
+            font-weight: 700;
+            border-radius: 4px;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 30px;
+            transition: background-color 0.2s ease, transform 0.2s ease;
+        }
+
+        /* Button hover animation */
+        button:hover {
+            background-color: #f40612; /* Brighter red on hover */
+            transform: scale(1.02);
+        }
+
+        /* --- Result Container & Animations --- */
+        #result-container {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            width: 100%;
+            max-width: 600px;
+            box-sizing: border-box;
+            text-align: center;
+            font-size: 22px;
+            font-weight: 700;
+            
+            /* Animation properties */
+            opacity: 0; /* Start hidden */
+            transform: translateY(10px);
+            transition: opacity 0.3s ease, transform 0.3s ease;
+        }
+
+        /* This class will be added by JS to trigger the animation */
+        #result-container.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .loading {
+            background-color: #333;
+            color: #fff;
+        }
+        .success {
+            background-color: #28a745; /* A clear, friendly green */
+            color: #fff;
+        }
+        .error {
+            background-color: #E50914; /* Use Netflix red for errors/churn */
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="background-overlay"></div>
+
+    <div class="container">
+        
+        <img src="https://images.ctfassets.net/4cd45et68cgf/Rx83JoRDMkYNlMC9MKzcB/2b14d5a59fc3937afd3f03191e19502d/Netflix-Symbol.png?w=700&h=456" class="netflix-logo" alt="Netflix Logo">
+        <h1>Customer Churn Prediction</h1>
+
+        <form id="churn-form">
+            <div class="form-grid">
+                
+                <div class="form-group">
+                    <label for="age">Age</label>
+                    <input type="number" id="age" value="51" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="gender">Gender</label>
+                    <select id="gender" required>
+                        <option value="Other">Other</option>
+                        <option value="Female">Female</option>
+                        <option value="Male">Male</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="subscription_type">Subscription Type</label>
+                    <select id="subscription_type" required>
+                        <option value="Basic">Basic</option>
+                        <option value="Standard">Standard</option>
+                        <option value="Premium">Premium</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="monthly_fee">Monthly Fee ($)</label>
+                    <input type="number" id="monthly_fee" step="0.01" value="8.99" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="watch_hours">Watch Hours (Month)</label>
+                    <input type="number" id="watch_hours" step="0.1" value="14.7" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="last_login_days">Days Since Last Login</label>
+                    <input type="number" id="last_login_days" value="29" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="region">Region</label>
+                    <select id="region" required>
+                        <option value="Africa">Africa</option>
+                        <option value="Europe">Europe</option>
+                        <option value="Asia">Asia</option>
+                        <option value="Oceania">Oceania</option>
+                        <option value="North America">North America</option>
+                        <option value="South America">South America</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="device">Device</label>
+                    <select id="device" required>
+                        <option value="TV">TV</option>
+                        <option value="Mobile">Mobile</option>
+                        <option value="Laptop">Laptop</option>
+                        <option value="Tablet">Tablet</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="payment_method">Payment Method</label>
+                    <select id="payment_method" required>
+                        <option value="Gift Card">Gift Card</option>
+                        <option value="Crypto">Crypto</option>
+                        <option value="PayPal">PayPal</option>
+                        <option value="Credit Card">Credit Card</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="number_of_profiles">Number of Profiles</label>
+                    <input type="number" id="number_of_profiles" value="1" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="avg_watch_time_per_day">Avg. Watch Time / Day</label>
+                    <input type="number" id="avg_watch_time_per_day" step="0.01" value="0.49" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="favorite_genre">Favorite Genre</label>
+                    <select id="favorite_genre" required>
+                        <option value="Action">Action</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Horror">Horror</option>
+                        <option value="Comedy">Comedy</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Documentary">Documentary</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button type="submit">Predict Churn</button>
+        </form>
+
+        <div id="result-container"></div>
+
+    </div>
+    <script>
+        // --- NO CHANGES to the JavaScript ---
+        const form = document.getElementById('churn-form');
+        const resultContainer = document.getElementById('result-container');
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault(); 
+
+            resultContainer.className = '';
+            resultContainer.textContent = '';
+
+            setTimeout(() => {
+                resultContainer.className = 'loading show';
+                resultContainer.textContent = '🧠 Analyzing customer data...';
+            }, 10);
+
+            const formData = {
+                age: document.getElementById('age').value,
+                gender: document.getElementById('gender').value,
+                subscription_type: document.getElementById('subscription_type').value,
+                watch_hours: document.getElementById('watch_hours').value,
+                last_login_days: document.getElementById('last_login_days').value,
+                region: document.getElementById('region').value,
+                device: document.getElementById('device').value,
+                monthly_fee: document.getElementById('monthly_fee').value,
+                payment_method: document.getElementById('payment_method').value,
+                number_of_profiles: document.getElementById('number_of_profiles').value,
+                avg_watch_time_per_day: document.getElementById('avg_watch_time_per_day').value,
+                favorite_genre: document.getElementById('favorite_genre').value
+            };
+
+            fetch('http://127.0.0.1:5000/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(formData)
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    resultContainer.className = 'error show';
+                    resultContainer.textContent = `Error: ${data.error}`;
+                } else {
+                    let resultClass;
+                    let catchyPhrase = "";
+                    let predictionText = `Prediction: ${data.prediction} (Probability: ${data.probability})`;
+
+                    if (data.prediction === 'Churn') {
+                    resultClass = 'error';
+                    catchyPhrase = "Oh no!! 😢 We're at risk of losing this customer! Quick, let's win them back!";
+                    } else { // Assuming 'No Churn'
+                    resultClass = 'success';
+                    catchyPhrase = "Phew! 😎 This customer is sticking around! They're happy with the binge.";
+                    }
+
+                    resultContainer.className = `${resultClass} show`;
+                    // Use innerHTML to add the line break and the new catchy phrase
+                    resultContainer.innerHTML = `${predictionText}<br><small style="font-size: 16px; font-weight: 500;">${catchyPhrase}</small>`;
+                 }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                resultContainer.className = 'error show';
+                resultContainer.textContent = 'Error: Could not connect to the server.';
+            });
+        });
+    </script>
+
+</body>
+</html>
